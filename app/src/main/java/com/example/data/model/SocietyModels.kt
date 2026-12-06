@@ -228,10 +228,22 @@ data class Notice(
     val content: String = "",
     val category: String = NoticeCategory.GENERAL.name,
     val author: String = "Managing Committee",
+    val authorUnit: String = "",
+    val authorRole: String = SocietyRole.RESIDENT.name,
     val isPinned: Boolean = false,
     val createdAtMillis: Long = 0L
 ) {
     val categoryEnum: NoticeCategory get() = NoticeCategory.fromRaw(category)
+    val authorRoleEnum: SocietyRole get() = SocietyRole.fromRaw(authorRole)
+
+    fun canBeDeletedBy(profile: UserProfile?): Boolean {
+        if (profile?.roleEnum == SocietyRole.MANAGER) return true
+        if (profile == null) return false
+        val sameName = author.trim().equals(profile.residentName.trim(), ignoreCase = true)
+        val sameUnit = authorUnit.isBlank() ||
+            authorUnit.trim().equals(profile.unitLabel.trim(), ignoreCase = true)
+        return sameName && sameUnit
+    }
 }
 
 enum class VisitorPurpose(val label: String) {

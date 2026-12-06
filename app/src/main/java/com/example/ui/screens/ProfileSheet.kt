@@ -23,6 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -53,15 +56,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.model.SocietyRole
 import com.example.data.model.UserProfile
+import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.StatusOverdueRed
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileSheet(
     profile: UserProfile?,
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onDismiss: () -> Unit,
     onSaveProfile: (
         societyName: String,
@@ -169,6 +176,35 @@ fun ProfileSheet(
                         selected = activeRole == role,
                         onClick = { activeRole = role },
                         label = { Text(role.label) }
+                    )
+                }
+            }
+
+            Text("App Theme", style = MaterialTheme.typography.labelLarge)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .testTag("profile_theme_section")
+            ) {
+                AppThemeMode.entries.forEach { mode ->
+                    val icon = when (mode) {
+                        AppThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                        AppThemeMode.LIGHT -> Icons.Rounded.LightMode
+                        AppThemeMode.DARK -> Icons.Rounded.DarkMode
+                    }
+                    FilterChip(
+                        selected = themeMode == mode,
+                        onClick = { onSelectThemeMode(mode) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = { Text(mode.label) },
+                        modifier = Modifier.testTag("theme_mode_${mode.name.lowercase()}")
                     )
                 }
             }
@@ -296,7 +332,7 @@ fun ProfileSheet(
             }
 
             Text(
-                text = "Shafi Homes Arcade • Version 1.0 (Build 1)",
+                text = "Shafi Homes Arcade • Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier

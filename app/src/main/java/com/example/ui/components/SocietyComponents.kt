@@ -54,6 +54,7 @@ import com.example.data.model.TicketPriority
 import com.example.data.model.TicketStatus
 import com.example.data.model.TradeCategory
 import com.example.ui.theme.JetBrainsMonoFamily
+import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.StatusOverdueBg
 import com.example.ui.theme.StatusOverdueRed
 import com.example.ui.theme.StatusPaidBg
@@ -124,11 +125,20 @@ fun StatusPill(
 }
 
 @Composable
+private fun adaptiveStatusColors(
+    lightBg: Color,
+    lightFg: Color,
+    darkBg: Color,
+    darkFg: Color
+): Pair<Color, Color> =
+    if (LocalIsDarkTheme.current) darkBg to darkFg else lightBg to lightFg
+
+@Composable
 fun DueStatusBadge(status: DueStatus) {
     val (bg, fg) = when (status) {
-        DueStatus.PAID -> StatusPaidBg to StatusPaidGreen
-        DueStatus.PENDING -> StatusPendingBg to StatusPendingAmber
-        DueStatus.OVERDUE -> StatusOverdueBg to StatusOverdueRed
+        DueStatus.PAID -> adaptiveStatusColors(StatusPaidBg, StatusPaidGreen, Color(0xFF10B981).copy(alpha = 0.2f), Color(0xFF6EE7B7))
+        DueStatus.PENDING -> adaptiveStatusColors(StatusPendingBg, StatusPendingAmber, Color(0xFFF59E0B).copy(alpha = 0.2f), Color(0xFFFCD34D))
+        DueStatus.OVERDUE -> adaptiveStatusColors(StatusOverdueBg, StatusOverdueRed, Color(0xFFEF4444).copy(alpha = 0.2f), Color(0xFFFCA5A5))
     }
     StatusPill(text = status.label, containerColor = bg, contentColor = fg)
 }
@@ -136,9 +146,9 @@ fun DueStatusBadge(status: DueStatus) {
 @Composable
 fun PriorityBadge(priority: TicketPriority) {
     val (bg, fg) = when (priority) {
-        TicketPriority.EMERGENCY -> StatusOverdueBg to StatusOverdueRed
-        TicketPriority.HIGH -> Color(0xFFFFE5D6) to Color(0xFFB54418)
-        TicketPriority.MEDIUM -> StatusPendingBg to StatusPendingAmber
+        TicketPriority.EMERGENCY -> adaptiveStatusColors(StatusOverdueBg, StatusOverdueRed, Color(0xFFEF4444).copy(alpha = 0.2f), Color(0xFFFCA5A5))
+        TicketPriority.HIGH -> adaptiveStatusColors(Color(0xFFFFE5D6), Color(0xFFB54418), Color(0xFFF97316).copy(alpha = 0.2f), Color(0xFFFDBA74))
+        TicketPriority.MEDIUM -> adaptiveStatusColors(StatusPendingBg, StatusPendingAmber, Color(0xFFF59E0B).copy(alpha = 0.2f), Color(0xFFFCD34D))
         TicketPriority.LOW -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
     StatusPill(text = priority.label, containerColor = bg, contentColor = fg)
@@ -146,13 +156,26 @@ fun PriorityBadge(priority: TicketPriority) {
 
 @Composable
 fun TicketStatusBadge(status: TicketStatus, modifier: Modifier = Modifier) {
+    val isDark = LocalIsDarkTheme.current
     val (label, bg, fg, icon) = when (status) {
-        TicketStatus.LOGGED, TicketStatus.SCHEDULED ->
-            Quad("Pending", StatusPendingBg, StatusPendingAmber, Icons.Rounded.Schedule)
-        TicketStatus.IN_PROGRESS ->
-            Quad("In Progress", StatusScheduledBg, StatusScheduledBlue, Icons.Rounded.Autorenew)
-        TicketStatus.COMPLETED ->
-            Quad("Completed", StatusPaidBg, StatusPaidGreen, Icons.Rounded.CheckCircle)
+        TicketStatus.LOGGED, TicketStatus.SCHEDULED -> Quad(
+            "Pending",
+            if (isDark) Color(0xFFF59E0B).copy(alpha = 0.2f) else StatusPendingBg,
+            if (isDark) Color(0xFFFCD34D) else StatusPendingAmber,
+            Icons.Rounded.Schedule
+        )
+        TicketStatus.IN_PROGRESS -> Quad(
+            "In Progress",
+            if (isDark) Color(0xFF3B82F6).copy(alpha = 0.2f) else StatusScheduledBg,
+            if (isDark) Color(0xFF93C5FD) else StatusScheduledBlue,
+            Icons.Rounded.Autorenew
+        )
+        TicketStatus.COMPLETED -> Quad(
+            "Completed",
+            if (isDark) Color(0xFF10B981).copy(alpha = 0.2f) else StatusPaidBg,
+            if (isDark) Color(0xFF6EE7B7) else StatusPaidGreen,
+            Icons.Rounded.CheckCircle
+        )
         TicketStatus.CANCELLED ->
             Quad(
                 "Cancelled",
@@ -232,10 +255,10 @@ private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, v
 @Composable
 fun ScheduleStatusBadge(status: ScheduleStatus) {
     val (bg, fg) = when (status) {
-        ScheduleStatus.SCHEDULED -> StatusScheduledBg to StatusScheduledBlue
-        ScheduleStatus.EN_ROUTE -> StatusPendingBg to StatusPendingAmber
+        ScheduleStatus.SCHEDULED -> adaptiveStatusColors(StatusScheduledBg, StatusScheduledBlue, Color(0xFF3B82F6).copy(alpha = 0.2f), Color(0xFF93C5FD))
+        ScheduleStatus.EN_ROUTE -> adaptiveStatusColors(StatusPendingBg, StatusPendingAmber, Color(0xFFF59E0B).copy(alpha = 0.2f), Color(0xFFFCD34D))
         ScheduleStatus.IN_WORK -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        ScheduleStatus.DONE -> StatusPaidBg to StatusPaidGreen
+        ScheduleStatus.DONE -> adaptiveStatusColors(StatusPaidBg, StatusPaidGreen, Color(0xFF10B981).copy(alpha = 0.2f), Color(0xFF6EE7B7))
         ScheduleStatus.CANCELLED -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
     StatusPill(text = status.label, containerColor = bg, contentColor = fg)

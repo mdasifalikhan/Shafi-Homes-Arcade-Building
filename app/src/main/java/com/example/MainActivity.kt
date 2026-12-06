@@ -2,11 +2,14 @@ package com.example
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.core.content.ContextCompat
 import com.example.util.NotificationHelper
 import androidx.compose.foundation.Image
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
@@ -32,6 +36,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Warning
@@ -94,10 +100,20 @@ import com.example.ui.navigation.ShafiHomesNavHost
 import com.example.ui.screens.NewMaintenanceDueSheet
 import com.example.ui.screens.ProfileSheet
 import com.example.ui.screens.RegisterContractorSheet
+import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.CivicNestTheme
+import com.example.ui.theme.ThemePreferences
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val initialMode = ThemePreferences(this).getThemeMode()
+        val systemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val initialDark = when (initialMode) {
+            AppThemeMode.SYSTEM -> systemNight
+            AppThemeMode.LIGHT -> false
+            AppThemeMode.DARK -> true
+        }
+        applyEdgeToEdge(initialDark)
         super.onCreate(savedInstanceState)
         NotificationHelper.createNotificationChannels(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -105,10 +121,34 @@ class MainActivity : ComponentActivity() {
                 requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
             }
         }
-        enableEdgeToEdge()
         setContent {
-            CivicNestTheme {
-                ShafiHomesArcadeApp()
+            val themePreferences = remember { ThemePreferences(this@MainActivity) }
+            var themeMode by remember { mutableStateOf(themePreferences.getThemeMode()) }
+            val systemDark = isSystemInDarkTheme()
+            val isDarkTheme = when (themeMode) {
+                AppThemeMode.SYSTEM -> systemDark
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+
+            LaunchedEffect(isDarkTheme) {
+                applyEdgeToEdge(isDarkTheme)
+            }
+
+            val onSelectThemeMode: (AppThemeMode) -> Unit = { newMode ->
+                themeMode = newMode
+                themePreferences.setThemeMode(newMode)
+            }
+
+            CivicNestTheme(darkTheme = isDarkTheme) {
+                ShafiHomesArcadeApp(
+                    themeMode = themeMode,
+                    isDarkTheme = isDarkTheme,
+                    onToggleDarkMode = {
+                        onSelectThemeMode(if (isDarkTheme) AppThemeMode.LIGHT else AppThemeMode.DARK)
+                    },
+                    onSelectThemeMode = onSelectThemeMode
+                )
             }
         }
     }
@@ -116,7 +156,12 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ShafiHomesArcadeApp() {
+private fun ShafiHomesArcadeApp(
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    isDarkTheme: Boolean = false,
+    onToggleDarkMode: () -> Unit = {},
+    onSelectThemeMode: (AppThemeMode) -> Unit = {}
+) {
     val viewModel: SocietyViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
@@ -255,7 +300,7 @@ private fun ShafiHomesArcadeApp() {
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                             modifier = Modifier
                                 .height(32.dp)
-                                .padding(end = 4.dp)
+                                .padding(end = 2.dp)
                                 .testTag("top_bar_sos_button")
                         ) {
                             Icon(
@@ -274,6 +319,18 @@ private fun ShafiHomesArcadeApp() {
                         }
 
                         IconButton(
+                            onClick = onToggleDarkMode,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .testTag("dark_mode_top_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        IconButton(
                             onClick = {
                                 val sendIntent = Intent().apply {
                                     action = Intent.ACTION_SEND
@@ -286,32 +343,38 @@ private fun ShafiHomesArcadeApp() {
                                 val shareIntent = Intent.createChooser(sendIntent, "Share Shafi Homes Arcade App")
                                 context.startActivity(shareIntent)
                             },
-                            modifier = Modifier.testTag("share_app_top_button")
+                            modifier = Modifier
+                                .size(40.dp)
+                                .testTag("share_app_top_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Share,
                                 contentDescription = "Share App",
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                         IconButton(
                             onClick = { showPrivacyDialog = true },
-                            modifier = Modifier.testTag("privacy_policy_top_button")
+                            modifier = Modifier
+                                .size(40.dp)
+                                .testTag("privacy_policy_top_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.PrivacyTip,
                                 contentDescription = "Privacy Policy",
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                         IconButton(
                             onClick = { showProfileSheet = true },
-                            modifier = Modifier.testTag("profile_settings_button")
+                            modifier = Modifier
+                                .size(40.dp)
+                                .testTag("profile_settings_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.AccountCircle,
                                 contentDescription = stringResource(id = R.string.cd_profile_settings),
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(25.dp)
                             )
                         }
                     },
@@ -368,6 +431,7 @@ private fun ShafiHomesArcadeApp() {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
             ) {
                 if (useRail) {
                     NavigationRail(
@@ -475,11 +539,14 @@ private fun ShafiHomesArcadeApp() {
                                     viewModel.toggleContractorAvailability(id, avail)
                                 },
                                 onDeleteContractor = { id -> viewModel.deleteContractor(id) },
-                                onPostNotice = { title, content, cat, author, pinned ->
-                                    viewModel.createNotice(title, content, cat, author, pinned)
-                                    NotificationHelper.showNoticePublishedNotification(context, title, author)
+                                onPostNotice = { title, content, cat, author, authorUnit, pinned, saveAsProfile ->
+                                    viewModel.createNotice(title, content, cat, author, authorUnit, pinned, saveAsProfile)
+                                    val displayAuthor = if (authorUnit.isNotBlank()) "$author ($authorUnit)" else author
+                                    NotificationHelper.showNoticePublishedNotification(context, title, displayAuthor)
                                 },
                                 onDeleteNotice = { id -> viewModel.deleteNotice(id) },
+                                onTogglePinNotice = { id, pinned -> viewModel.toggleNoticePin(id, pinned) },
+                                onOpenProfile = { showProfileSheet = true },
                                 onCreateVisitorPass = { name, phone, purpose, unit, vehicle ->
                                     viewModel.createVisitorPass(name, phone, purpose, unit, vehicle)
                                     NotificationHelper.showVisitorArrivalNotification(context, name, purpose.label, unit, "Pre-Approved")
@@ -547,6 +614,8 @@ private fun ShafiHomesArcadeApp() {
     if (showProfileSheet) {
         ProfileSheet(
             profile = loadedState?.profile,
+            themeMode = themeMode,
+            onSelectThemeMode = onSelectThemeMode,
             onDismiss = { showProfileSheet = false },
             onSaveProfile = { soc, res, unit, fee, role ->
                 viewModel.saveProfile(soc, res, unit, fee, role)
@@ -604,5 +673,20 @@ internal fun SocietyBottomNavigation(
             )
         }
     }
+}
+
+private fun ComponentActivity.applyEdgeToEdge(isDarkTheme: Boolean) {
+    enableEdgeToEdge(
+        statusBarStyle = if (isDarkTheme) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        },
+        navigationBarStyle = if (isDarkTheme) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        }
+    )
 }
 

@@ -1,5 +1,6 @@
 package com.example.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.example.data.model.Contractor
@@ -7,6 +8,7 @@ import com.example.data.model.MaintenanceDue
 import com.example.data.model.Notice
 import com.example.data.model.RepairTicket
 import com.example.data.model.ScheduleEntry
+import com.example.data.model.SocietyRole
 import com.example.data.model.UserProfile
 import com.example.data.model.VisitorPass
 
@@ -196,6 +198,10 @@ data class NoticeEntity(
     val content: String,
     val category: String,
     val author: String,
+    @ColumnInfo(defaultValue = "")
+    val authorUnit: String = "",
+    @ColumnInfo(defaultValue = "RESIDENT")
+    val authorRole: String = SocietyRole.RESIDENT.name,
     val isPinned: Boolean,
     val createdAtMillis: Long
 ) {
@@ -205,6 +211,8 @@ data class NoticeEntity(
         content = content,
         category = category,
         author = author,
+        authorUnit = authorUnit,
+        authorRole = authorRole,
         isPinned = isPinned,
         createdAtMillis = createdAtMillis
     )

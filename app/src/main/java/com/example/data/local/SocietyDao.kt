@@ -226,8 +226,14 @@ interface SocietyDao {
     @Query("SELECT * FROM notices ORDER BY isPinned DESC, createdAtMillis DESC")
     fun observeNotices(): Flow<List<NoticeEntity>>
 
+    @Query("SELECT * FROM notices WHERE id = :id LIMIT 1")
+    suspend fun getNoticeById(id: String): NoticeEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertNotice(notice: NoticeEntity)
+
+    @Query("UPDATE notices SET isPinned = :isPinned WHERE id = :id")
+    suspend fun updateNoticePinned(id: String, isPinned: Boolean)
 
     @Query("DELETE FROM notices WHERE id = :id")
     suspend fun deleteNotice(id: String)

@@ -7,11 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -52,7 +54,7 @@ class AppNavigationTest {
                         SocietyBottomNavigation(
                             isSelected = { destination ->
                                 navDestination?.hierarchy?.any { it.route == destination.route } == true ||
-                                    (navDestination == null && destination == AppDestination.MAINTENANCE_REQUESTS)
+                                    (navDestination == null && destination == AppDestination.NOTICE_BOARD)
                             },
                             onSelectDestination = { destination ->
                                 navController.navigate(destination.route) {
@@ -96,6 +98,11 @@ class AppNavigationTest {
 
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("society_bottom_navigation").assertIsDisplayed()
+        composeTestRule.onNodeWithTag(AppDestination.NOTICE_BOARD.navTestTag).assertIsSelected()
+
+        // Navigate to Maintenance Requests via BottomNavigation
+        composeTestRule.onNodeWithTag(AppDestination.MAINTENANCE_REQUESTS.navTestTag).performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag(AppDestination.MAINTENANCE_REQUESTS.navTestTag).assertIsSelected()
         assertEquals(
             MaintenanceRequestsRoutes.LIST,
@@ -129,7 +136,7 @@ class AppNavigationTest {
             navController.currentBackStackEntry?.destination?.route
         )
 
-        // Switch via BottomNavigation to Payment Collection & Contractor Dashboard
+        // Switch via BottomNavigation to Payment Collection & Services Hub -> Contractors
         composeTestRule.onNodeWithTag(AppDestination.PAYMENT_COLLECTION.navTestTag).performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag(AppDestination.PAYMENT_COLLECTION.navTestTag).assertIsSelected()
@@ -139,13 +146,17 @@ class AppNavigationTest {
         )
         composeTestRule.onNodeWithTag("dues_header_new_bill_button").assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag(AppDestination.CONTRACTOR_DASHBOARD.navTestTag).performClick()
+        composeTestRule.onNodeWithTag(AppDestination.COMMUNITY_HUB.navTestTag).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag(AppDestination.CONTRACTOR_DASHBOARD.navTestTag).assertIsSelected()
+        composeTestRule.onNodeWithTag(AppDestination.COMMUNITY_HUB.navTestTag).assertIsSelected()
         assertEquals(
-            AppDestination.CONTRACTOR_DASHBOARD.route,
+            AppDestination.COMMUNITY_HUB.route,
             navController.currentBackStackEntry?.destination?.route
         )
+        composeTestRule.onNodeWithTag("services_hub_list")
+            .performScrollToNode(hasText("Contractor & Repair Schedule"))
+        composeTestRule.onNodeWithText("Contractor & Repair Schedule").performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("schedule_tab_dispatch").assertIsDisplayed()
     }
 }

@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
@@ -19,7 +21,7 @@ import androidx.room.RoomDatabase
         DomesticHelperEntity::class,
         DirectoryEntryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class SocietyDatabase : RoomDatabase() {
@@ -29,6 +31,13 @@ abstract class SocietyDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: SocietyDatabase? = null
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE notices ADD COLUMN authorUnit TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE notices ADD COLUMN authorRole TEXT NOT NULL DEFAULT 'RESIDENT'")
+            }
+        }
+
         fun getInstance(context: Context): SocietyDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -36,7 +45,8 @@ abstract class SocietyDatabase : RoomDatabase() {
                     SocietyDatabase::class.java,
                     "shafi_homes_arcade.db"
                 )
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(MIGRATION_3_4)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build().also { INSTANCE = it }
             }
         }

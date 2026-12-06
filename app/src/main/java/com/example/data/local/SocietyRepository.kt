@@ -527,14 +527,23 @@ class SocietyRepository(private val dao: SocietyDao) {
         title: String,
         content: String,
         category: NoticeCategory,
-        author: String = "Managing Committee",
+        author: String = "",
+        authorUnit: String = "",
+        authorRole: SocietyRole? = null,
         isPinned: Boolean = false
     ): Result<Unit> = runSafe {
+        val profile = dao.getProfileOnce()
+        val effectiveRole = authorRole ?: SocietyRole.fromRaw(profile?.activeRole)
         val cleanTitle = title.trim().take(120)
         val cleanContent = content.trim().take(2000)
-        val cleanAuthor = author.trim().take(60).ifEmpty { "Managing Committee" }
+        val fallbackAuthor = profile?.residentName?.takeIf { it.isNotBlank() } ?: "Society Member"
+        val cleanAuthor = author.trim().take(60).ifEmpty { fallbackAuthor }
+        val cleanUnit = authorUnit.trim().take(24)
         require(cleanTitle.length >= 3) { "Title must be at least 3 characters." }
         require(cleanContent.length >= 5) { "Notice content must be at least 5 characters." }
+        require(cleanAuthor.length >= 2) { "Your name must be at least 2 characters." }
+        // Only Committee / Admin can pin notices to the top
+        val effectivePinned = isPinned && effectiveRole == SocietyRole.MANAGER
         dao.upsertNotice(
             NoticeEntity(
                 id = UUID.randomUUID().toString(),
@@ -542,13 +551,29 @@ class SocietyRepository(private val dao: SocietyDao) {
                 content = cleanContent,
                 category = category.name,
                 author = cleanAuthor,
-                isPinned = isPinned,
+                authorUnit = cleanUnit,
+                authorRole = effectiveRole.name,
+                isPinned = effectivePinned,
                 createdAtMillis = System.currentTimeMillis()
             )
         )
     }
 
+    suspend fun toggleNoticePin(id: String, isPinned: Boolean): Result<Unit> = runSafe {
+        require(id.isNotBlank()) { "Notice ID is missing." }
+        val profile = dao.getProfileOnce()
+        require(SocietyRole.fromRaw(profile?.activeRole) == SocietyRole.MANAGER) {
+            "Only Committee / Admin members can pin or unpin notices."
+        }
+        dao.updateNoticePinned(id, isPinned)
+    }
+
     suspend fun deleteNotice(id: String): Result<Unit> = runSafe {
+        val existing = dao.getNoticeById(id)?.toDomain() ?: return@runSafe
+        val profile = dao.getProfileOnce()?.toDomain()
+        require(existing.canBeDeletedBy(profile)) {
+            "Only the notice author or Committee / Admin can delete this notice."
+        }
         dao.deleteNotice(id)
     }
 
@@ -748,9 +773,11 @@ class SocietyRepository(private val dao: SocietyDao) {
                 NoticeEntity(
                     id = UUID.randomUUID().toString(),
                     title = "Welcome to Shafi Homes Arcade",
-                    content = "Welcome to our smart society management portal. Residents can now pre-approve visitors, view & pay monthly maintenance with UPI, and track building repairs seamlessly.",
+                    content = "Welcome to our smart society management portal. Anybody in the society can now post notices for everyone to see, pre-approve visitors, pay monthly maintenance with UPI, and track building repairs seamlessly.",
                     category = NoticeCategory.GENERAL.name,
                     author = "Managing Committee",
+                    authorUnit = "Society Office",
+                    authorRole = SocietyRole.MANAGER.name,
                     isPinned = true,
                     createdAtMillis = now - 3600_000L * 4
                 )
@@ -762,6 +789,8 @@ class SocietyRepository(private val dao: SocietyDao) {
                     content = "Please note that annual overhead tank disinfection and pressure cleaning will occur this Saturday between 10:00 AM and 02:00 PM. Water supply will be paused temporarily.",
                     category = NoticeCategory.MAINTENANCE.name,
                     author = "Facility Manager",
+                    authorUnit = "Maintenance Desk",
+                    authorRole = SocietyRole.MANAGER.name,
                     isPinned = false,
                     createdAtMillis = now - 3600_000L * 2
                 )

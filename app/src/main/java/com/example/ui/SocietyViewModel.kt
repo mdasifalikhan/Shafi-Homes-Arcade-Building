@@ -513,11 +513,38 @@ class SocietyViewModel(
         title: String,
         content: String,
         category: NoticeCategory,
-        author: String = "Managing Committee",
-        isPinned: Boolean = false
+        author: String,
+        authorUnit: String,
+        isPinned: Boolean = false,
+        saveAsProfile: Boolean = false
     ) {
         launchMutation("Notice published to board") {
-            repository.createNotice(title, content, category, author, isPinned)
+            if (saveAsProfile) {
+                val currentProfile = (uiState.value as? UiState.Success)?.data?.profile
+                if (currentProfile == null || currentProfile.roleEnum != SocietyRole.MANAGER) {
+                    repository.saveUserProfile(
+                        societyName = currentProfile?.societyName ?: "Shafi Homes Arcade",
+                        residentName = author,
+                        unitLabel = authorUnit,
+                        defaultMonthlyFee = currentProfile?.defaultMonthlyFee ?: 3500.0,
+                        activeRole = currentProfile?.roleEnum ?: SocietyRole.RESIDENT
+                    ).getOrThrow()
+                }
+            }
+            repository.createNotice(
+                title = title,
+                content = content,
+                category = category,
+                author = author,
+                authorUnit = authorUnit,
+                isPinned = isPinned
+            )
+        }
+    }
+
+    fun toggleNoticePin(id: String, isPinned: Boolean) {
+        launchMutation(if (isPinned) "Notice pinned to top" else "Notice unpinned") {
+            repository.toggleNoticePin(id, isPinned)
         }
     }
 

@@ -62,7 +62,7 @@ object NotificationHelper {
                 "Society Notices & Announcements",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Managing committee notices and building circulars"
+                description = "Society notices and resident announcements"
             }
 
             notificationManager.createNotificationChannels(

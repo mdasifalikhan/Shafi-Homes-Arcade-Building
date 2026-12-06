@@ -46,10 +46,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.SocietyDashboardState
+import com.example.ui.theme.LocalIsDarkTheme
 
 @Composable
 fun ServicesHubScreen(
@@ -70,15 +72,20 @@ fun ServicesHubScreen(
     val directoryCount = state.directory.size
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("services_hub_list"),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Emergency Alert Bar
         item {
+            val isDark = LocalIsDarkTheme.current
             Card(
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isDark) Color(0xFFEF4444).copy(alpha = 0.16f) else Color(0xFFFEF2F2)
+                ),
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFEF4444)),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -112,7 +119,7 @@ fun ServicesHubScreen(
                             Text(
                                 text = "Emergency & Security Hub",
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF991B1B),
+                                color = if (isDark) Color(0xFFFCA5A5) else Color(0xFF991B1B),
                                 fontSize = 16.sp
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -132,7 +139,7 @@ fun ServicesHubScreen(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "1-Tap Gate Intercom, 108 Ambulance, 112 Police, 101 Fire & Lift Rescue",
-                            color = Color(0xFF7F1D1D),
+                            color = if (isDark) Color(0xFFFECACA) else Color(0xFF7F1D1D),
                             fontSize = 12.sp,
                             lineHeight = 16.sp
                         )
@@ -352,13 +359,19 @@ private fun HubFeatureCard(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                val isDark = LocalIsDarkTheme.current
+                val darkBadgeBg = if (iconBackgroundColor == Color(0xFF0F172A)) {
+                    Color(0xFF334155)
+                } else {
+                    iconBackgroundColor.copy(alpha = 0.25f)
+                }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = badgeBackgroundColor
+                    color = if (isDark) darkBadgeBg else badgeBackgroundColor
                 ) {
                     Text(
                         text = badgeText,
-                        color = badgeTextColor,
+                        color = if (isDark) badgeBackgroundColor else badgeTextColor,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
